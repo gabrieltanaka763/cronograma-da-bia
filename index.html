@@ -160,6 +160,8 @@ details[open]>summary .chev{transform:rotate(180deg)}
 .ana{background:var(--bg);border-radius:14px;padding:10px 14px;font-size:16px}
 .cc[open] .ana{background:var(--soft)}
 .ana::before{content:"Pense assim: ";font-weight:800;color:var(--pink)}
+.faq{display:grid;gap:8px;margin-top:6px}
+.faq .cc summary b{font:800 17px/1.3 "Nunito";color:var(--ink)}
 .mini{display:flex;flex-wrap:wrap;gap:8px}
 .mini a{font-size:14px;text-decoration:none;background:var(--soft);color:var(--ink);padding:6px 12px;border-radius:999px;line-height:1.3}
 .mini a.vid::before{content:"▶ ";color:var(--pink)}
@@ -349,6 +351,11 @@ footer{text-align:center;color:var(--muted);font-size:15px;padding:24px 16px 40p
       </div>
     </details>
 
+    <details class="box" id="duvidas" open>
+      <summary><h3>Dúvidas de quem está começando</h3><span class="chev"><svg><use href="#i-down"/></svg></span></summary>
+      <div class="in"><p>As perguntas mais comuns de quem nunca programou. Toque numa pergunta para ver a resposta.</p><div class="faq" id="faqlist"></div></div>
+    </details>
+
     <details class="box" id="comunidades">
       <summary><h3>Comunidades e onde pedir ajuda</h3><span class="chev"><svg><use href="#i-down"/></svg></span></summary>
       <div class="in">
@@ -421,7 +428,7 @@ document.getElementById('logout').addEventListener('click',()=>{ls.del(AUTH);loc
 
 /* ---------- fase 0: o básico ---------- */
 const termHtml=c=>`<details class="cc"><summary><span class="t"><b>${c[0]}</b><span>${c[1]}</span></span>${CHEV}</summary><div class="in"><p>${c[2]}</p><p class="ana">${c[3]}</p>${c[4].length?`<div class="mini">${c[4].map(l=>`<a class="${l[2]?'vid':''}" href="${l[1]}"${ext(l[1])}>${l[0]}</a>`).join('')}</div>`:''}</div></details>`;
-const P0={n:0,t:'O básico que ninguém explica',short:'O básico',w:'Antes da semana 1',goal:'As palavras que mais aparecem em cursos e vagas, sem jargão. São 5 aulas curtas: abra cada termo, leia a explicação e a comparação com o dia a dia, e assista ao vídeo quando quiser se aprofundar.',rows:basics};
+const P0={n:0,t:'O básico que ninguém explica',short:'O básico',w:'Antes da semana 1',goal:`As palavras que mais aparecem em cursos e vagas, sem jargão. São ${basics.length} aulas curtas: abra cada termo, leia a explicação e a comparação com o dia a dia, e assista ao vídeo quando quiser se aprofundar. Tem uma dúvida geral, como "preciso saber inglês?"? Veja <a href="#duvidas">Dúvidas de quem está começando</a>.`,rows:basics};
 const ALLP=[P0,...phases];
 const phase0Html=`<article class="phase" id="ph-0" aria-labelledby="chip-0">
  <div class="phead"><span class="tag">Fase 0</span><h3>${P0.t}</h3><p><span class="weeks">${P0.w}</span> · ${P0.goal}</p></div>
@@ -471,6 +478,7 @@ plist.addEventListener('click',async e=>{
   catch(x){const r=document.createRange();r.selectNodeContents(b.closest('.pc').querySelector('pre'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Texto selecionado'}
   b.classList.add('ok');setTimeout(()=>{b.textContent='Copiar prompt';b.classList.remove('ok')},1800);
 });
+document.getElementById('faqlist').innerHTML=faq.map(q=>`<details class="cc"><summary><span class="t"><b>${q[0]}</b></span>${CHEV}</summary><div class="in"><p>${q[1]}</p></div></details>`).join('');
 document.getElementById('clist').innerHTML=comm.map(c=>`<a href="${c[1]}" target="_blank" rel="noopener"><b>${c[0]}</b>${c[2]}</a>`).join('');
 
 /* abrir/fechar tudo */
@@ -549,7 +557,7 @@ function route(){
   if(m){view='cronograma';showPhase(+m[1])}
   m=h.match(/^(?:semana|aula)-(\d+)$/);
   if(m){const el0=document.getElementById(h.startsWith('aula')?'aula-'+m[1]:'sem-'+m[1]);view='cronograma';const el=el0;if(el){showPhase(+el.closest('.phase').id.slice(3));week=el}}
-  if(h==='comunidades'||h==='como-usar'){view='inicio';const d=document.getElementById(h);d.open=true;setTimeout(()=>d.scrollIntoView(),30)}
+  if(h==='comunidades'||h==='como-usar'||h==='duvidas'){view='inicio';const d=document.getElementById(h);d.open=true;setTimeout(()=>d.scrollIntoView(),30)}
   if(!VIEWS.includes(view))view='inicio';
   if(view==='cronograma'&&!m&&!h.startsWith('fase-')){
     const target=firstOpen?firstOpen.closest('.phase'):null;showPhase(target?+target.id.slice(3):curPhase);
@@ -557,7 +565,7 @@ function route(){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.dataset.view===view));
   document.querySelectorAll('[data-v]').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(week){const d=week.querySelector('details');d.open=true;setTimeout(()=>week.scrollIntoView({block:'start'}),40)}
-  else if(h!=='comunidades'&&h!=='como-usar')scrollTo({top:0,behavior:'auto'});
+  else if(h!=='comunidades'&&h!=='como-usar'&&h!=='duvidas')scrollTo({top:0,behavior:'auto'});
   document.title=view==='inicio'?'Cronograma da BIA':({cronograma:'Cronograma',ia:'IA no dia a dia',prompts:'Prompts'}[view]+' · Cronograma da BIA');
 }
 addEventListener('hashchange',route);
