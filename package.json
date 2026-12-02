@@ -1,0 +1,13 @@
+{
+  "name": "cronograma-da-bia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API que guarda o progresso do Cronograma da BIA",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

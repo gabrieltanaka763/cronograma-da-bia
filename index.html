@@ -412,19 +412,23 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 /* ---------- login ---------- */
 const HASH='aa7511d4fec4cb5215285a1ca87dc405058fe12bab7dfc202b98d2bcd6813280';
 const AUTH='cronograma-bia-auth';
+/* servidor que guarda o progresso em qualquer aparelho (só no site publicado no Render) */
+const API=location.hostname.endsWith('onrender.com')?'https://cronograma-da-bia-api.onrender.com':null;
+const TOK='cronograma-bia-token';
+let creds=null;
 const login=document.getElementById('login'),lform=document.getElementById('lform'),err=document.getElementById('err');
 const sha=async s=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
 const enter=()=>{login.classList.add('out');document.body.style.overflow='';setTimeout(()=>{login.hidden=true},650)};
-if(ls.get(AUTH)===HASH){login.hidden=true}else{document.body.style.overflow='hidden';setTimeout(()=>{if(matchMedia('(min-width:700px)').matches)document.getElementById('u').focus()},300)}
+if(ls.get(AUTH)===HASH&&(!API||ls.get(TOK))){login.hidden=true}else{document.body.style.overflow='hidden';setTimeout(()=>{if(matchMedia('(min-width:700px)').matches)document.getElementById('u').focus()},300)}
 document.getElementById('eye').addEventListener('click',e=>{const p=document.getElementById('pw'),show=p.type==='password';p.type=show?'text':'password';e.currentTarget.textContent=show?'Ocultar':'Mostrar';e.currentTarget.setAttribute('aria-pressed',show)});
 lform.addEventListener('submit',async e=>{
   e.preventDefault();
   const u=document.getElementById('u').value.trim(),p=document.getElementById('pw').value;
   let h='';try{h=await sha(u+':'+p)}catch(x){}
-  if(h===HASH){ls.set(AUTH,HASH);err.textContent='';document.activeElement&&document.activeElement.blur();enter()}
+  if(h===HASH){ls.set(AUTH,HASH);err.textContent='';document.activeElement&&document.activeElement.blur();enter();if(API){creds={u,p};getToken().then(()=>syncNow())}}
   else{err.textContent='Usuário ou senha incorretos. Tente de novo!';lform.classList.remove('shake');void lform.offsetWidth;lform.classList.add('shake')}
 });
-document.getElementById('logout').addEventListener('click',()=>{ls.del(AUTH);location.reload()});
+document.getElementById('logout').addEventListener('click',()=>{ls.del(AUTH);ls.del(TOK);location.reload()});
 
 /* ---------- fase 0: o básico ---------- */
 const termHtml=c=>`<details class="cc"><summary><span class="t"><b>${c[0]}</b><span>${c[1]}</span></span>${CHEV}</summary><div class="in"><p>${c[2]}</p><p class="ana">${c[3]}</p>${c[4].length?`<div class="mini">${c[4].map(l=>`<a class="${l[2]?'vid':''}" href="${l[1]}"${ext(l[1])}>${l[0]}</a>`).join('')}</div>`:''}</div></details>`;
@@ -494,7 +498,52 @@ let done={};
 try{done=JSON.parse(ls.get(KEY)||'{}')||{}}catch(e){done={}}
 let remote=null;
 const syncEl=document.getElementById('sync');
-const save=()=>{ls.set(KEY,JSON.stringify(done));if(remote){remote.set({done,at:Date.now()}).then(()=>{syncEl.textContent='Progresso salvo na sua conta ✓'}).catch(()=>{syncEl.textContent='Salvo neste aparelho'})}};
+const KAT='cronograma-bia-at';
+let localAt=Number(ls.get(KAT))||0;
+const status=t=>{syncEl.textContent=t};
+/* --- sincronização com o servidor (Render + Upstash) --- */
+const withTimeout=(ms)=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
+async function getToken(){
+  if(!API||!creds)return null;
+  status('Conectando ao servidor… (pode levar até 1 minuto na primeira vez do dia)');
+  try{
+    const r=await fetch(API+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(creds),signal:withTimeout(90000)});
+    if(!r.ok)throw 0;
+    const j=await r.json();ls.set(TOK,j.token);creds=null;return j.token;
+  }catch(e){status('Salvo neste aparelho. Vou sincronizar quando a conexão voltar.');return null}
+}
+let pushTimer=null;
+function push(){
+  if(!API)return;
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(async()=>{
+    let t=ls.get(TOK)||await getToken();if(!t)return;
+    status('Salvando…');
+    try{
+      const r=await fetch(API+'/api/progress',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({done,at:localAt}),signal:withTimeout(90000)});
+      if(r.status===401){ls.del(TOK);status('Entre de novo para sincronizar.');return}
+      if(!r.ok)throw 0;
+      status('Progresso salvo em todos os aparelhos ✓');
+    }catch(e){status('Salvo neste aparelho. Vou sincronizar quando a conexão voltar.')}
+  },500);
+}
+async function syncNow(){
+  const t=API&&ls.get(TOK);if(!t)return;
+  status('Sincronizando seu progresso… (pode levar até 1 minuto na primeira vez do dia)');
+  try{
+    const r=await fetch(API+'/api/progress',{headers:{Authorization:'Bearer '+t},signal:withTimeout(90000)});
+    if(r.status===401){ls.del(TOK);status('Entre de novo para sincronizar.');return}
+    if(!r.ok)throw 0;
+    const sv=await r.json();
+    if((sv.at||0)>localAt){
+      done={};for(const k of Object.keys(sv.done||{}))if(document.getElementById(k))done[k]=1;
+      localAt=sv.at;ls.set(KEY,JSON.stringify(done));ls.set(KAT,String(localAt));render();
+      status('Progresso salvo em todos os aparelhos ✓');
+    }else if(localAt>(sv.at||0)){push()}
+    else status('Progresso salvo em todos os aparelhos ✓');
+  }catch(e){status('Salvo neste aparelho. Vou sincronizar quando a conexão voltar.')}
+}
+const save=()=>{localAt=Date.now();ls.set(KEY,JSON.stringify(done));ls.set(KAT,String(localAt));push();if(remote){remote.set({done,at:localAt}).then(()=>{status('Progresso salvo na sua conta ✓')}).catch(()=>{status('Salvo neste aparelho')})}};
 const all=[...document.querySelectorAll('.chk')];
 const bar=document.getElementById('bar'),pct=document.getElementById('pct'),cnt=document.getElementById('cnt'),meter=document.querySelector('.meter'),next=document.getElementById('next'),pill=document.getElementById('pill');
 const stopsXY=[[40,300],[200,190],[360,170],[520,150],[570,50]];
@@ -522,6 +571,9 @@ function render(){
 all.forEach(b=>b.addEventListener('change',()=>{if(b.checked)done[b.id]=1;else delete done[b.id];save();render()}));
 document.getElementById('reset').addEventListener('click',()=>{done={};save();render()});
 render();
+if(API&&ls.get(TOK))syncNow();
+addEventListener('online',()=>{if(API)syncNow()});
+document.addEventListener('visibilitychange',()=>{if(API&&document.visibilityState==='visible')syncNow()});
 
 (async()=>{
   try{
