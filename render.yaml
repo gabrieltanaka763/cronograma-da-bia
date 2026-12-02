@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: cronograma-bia
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN

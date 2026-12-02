@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ff3d8b">
+<title>Cronograma da BIA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: alegre e encorajador, como um caderno de planejamento de estudante
+   IDEA: um app de planner rosa, com abas como divisórias de caderno
+   PICTURE: na tela inicial, a estrada com 5 paradas que se enchem conforme a Bia avança
+   COLOUR and TYPE: rosa-chiclete dominante, vinho de apoio, amarelo-limão de destaque; Baloo 2 + Nunito
+   LAYOUT: quatro telas (Início, Cronograma com Fase 0 a 5, IA, Prompts); abas no topo no computador e embaixo no celular; tudo recolhível */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe3ee,#24081a);--paper:light-dark(#fff8fb,#35102a);--ink:light-dark(#3a0b26,#ffe8f2);
+--muted:light-dark(#8a3d63,#e6a9c6);--pink:light-dark(#ff3d8b,#ff5c9e);--deep:light-dark(#a80d55,#ff9cc6);
+--soft:light-dark(#ffc4dc,#5a1a40);--lemon:#ffd23f;--line:light-dark(#f5b3cf,#5e2146);--hero:light-dark(#ff3d8b,#7a1048);
+--tabH:0px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Nunito",system-ui,sans-serif;overflow-x:clip;padding-bottom:var(--tabH)}
+a{color:var(--deep);font-weight:700;text-decoration-thickness:2px;text-underline-offset:3px}
+h1,h2,h3,h4{font-family:"Baloo 2","Nunito",sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--deep);outline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+
+/* ---------- login ---------- */
+.login{position:fixed;inset:0;z-index:50;background:var(--hero);display:grid;place-items:center;padding:90px 16px 24px;overflow:auto}
+.login.out{animation:bye .6s forwards}
+@keyframes bye{to{opacity:0;transform:scale(1.06);visibility:hidden}}
+.card{background:var(--paper);width:min(420px,100%);border-radius:32px;padding:30px clamp(18px,5vw,28px) 26px;text-align:center;box-shadow:0 24px 60px rgba(80,0,40,.35);animation:pop .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{transform:scale(.85) translateY(30px);opacity:0}}
+.card img{width:112px;height:112px;border-radius:50%;object-fit:cover;border:5px solid #fff;box-shadow:0 0 0 5px var(--lemon);margin-top:-86px;background:var(--soft)}
+.card h2{font-size:34px;color:var(--deep);margin:12px 0 4px}
+.card p{margin:0 0 20px;color:var(--muted)}
+.field{text-align:left;margin-bottom:14px}
+.field label{display:block;font-weight:800;font-size:15px;margin-bottom:4px}
+.field .in{display:flex;border:2px solid var(--line);border-radius:16px;background:var(--bg);overflow:hidden}
+.field .in:focus-within{border-color:var(--pink)}
+.field input{flex:1;width:100%;border:0;background:none;color:var(--ink);font:16px "Nunito";padding:0 14px;min-height:48px;outline:none}
+.eye{border:0;background:none;color:var(--deep);font:700 14px "Nunito";padding:0 14px;cursor:pointer;min-height:48px;flex:none}
+.go{width:100%;min-height:52px;border:0;border-radius:999px;background:var(--pink);color:#fff;font:800 19px "Baloo 2";cursor:pointer;margin-top:6px}
+.err{color:#d0003f;font-weight:800;min-height:24px;margin:10px 0 0;font-size:15px}
+:root[data-theme=dark] .err{color:#ff8fb3}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+
+/* ---------- barra superior ---------- */
+.top{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:2px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);flex:none}
+.brand img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--pink)}
+.brand b{font:800 20px "Baloo 2";line-height:1}
+.brand b span{color:var(--pink)}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs a{display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink);padding:8px 14px;border-radius:999px;font-size:15px;min-height:44px}
+.tabs a svg{width:18px;height:18px}
+.tabs a:hover{background:var(--soft)}
+.tabs a[aria-current=page]{background:var(--pink);color:#fff}
+.pill{flex:none;background:var(--lemon);color:#3a0b26;font:800 15px "Baloo 2";border-radius:999px;padding:4px 12px;text-decoration:none}
+.out{flex:none;background:none;border:2px solid var(--line);color:var(--muted);border-radius:999px;min-height:40px;padding:0 14px;font:800 14px "Nunito";cursor:pointer}
+
+/* ---------- barra inferior (celular) ---------- */
+.tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);border-top:2px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--muted);font-size:12px;font-weight:800;padding:6px 2px;border-radius:14px;min-height:52px;justify-content:center}
+.tabbar a svg{width:24px;height:24px}
+.tabbar a[aria-current=page]{color:var(--pink);background:var(--soft)}
+@media(max-width:820px){
+  :root{--tabH:72px}
+  .tabs{display:none}.tabbar{display:flex}
+  .top .wrap{min-height:56px}
+  .brand b{font-size:18px}
+  .pill{margin-left:auto}
+}
+
+/* ---------- telas ---------- */
+.view{display:none;animation:fade .35s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+.head{padding:clamp(24px,4vw,44px) 0 8px}
+.head h2{font-size:clamp(30px,4.5vw,46px);color:var(--deep)}
+.head p{margin:8px 0 0;max-width:68ch}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.tbtn{border:2px solid var(--line);background:var(--paper);color:var(--deep);border-radius:999px;min-height:40px;padding:0 14px;font:800 14px "Nunito";cursor:pointer}
+.tbtn:hover{border-color:var(--pink)}
+.pad{padding-bottom:48px}
+
+/* recolhíveis genéricos */
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.chev{flex:none;width:30px;height:30px;border-radius:50%;background:var(--soft);display:grid;place-content:center;color:var(--deep);transition:transform .25s}
+.chev svg{width:16px;height:16px}
+details[open]>summary .chev{transform:rotate(180deg)}
+
+/* ---------- início ---------- */
+.hero{background:var(--hero);color:#fff;position:relative;overflow:hidden;padding:clamp(28px,5vw,56px) 0 clamp(32px,5vw,56px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,48px);align-items:center;position:relative;z-index:1}
+.hero h1{font-size:clamp(40px,6.4vw,76px);font-weight:800}
+.hero h1 span{display:inline-block;background:var(--lemon);color:#3a0b26;padding:0 .18em;border-radius:.2em;transform:rotate(-3deg);animation:wob 3.5s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(2deg) scale(1.04)}}
+.hero p.lead{font-size:clamp(16px,2vw,19px);max-width:32ch;margin:14px 0 20px;opacity:.95}
+.me{position:relative;width:clamp(104px,14vw,150px);margin:0 0 18px;animation:bob 4s ease-in-out infinite}
+.me img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;border:6px solid #fff;box-shadow:0 0 0 6px var(--lemon),0 14px 30px rgba(80,0,40,.35)}
+.me figcaption{position:absolute;left:calc(100% - 24px);bottom:6px;background:#fff;color:#a80d55;font:800 15px "Baloo 2";padding:4px 12px;border-radius:999px;transform:rotate(6deg);white-space:nowrap;box-shadow:0 6px 14px rgba(80,0,40,.25)}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-2deg)}}
+.meter{background:rgba(255,255,255,.2);border-radius:999px;height:16px;overflow:hidden;max-width:400px}
+.meter i{display:block;height:100%;width:0;background:var(--lemon);border-radius:999px;transition:width .8s cubic-bezier(.3,1.4,.5,1)}
+.meterTxt{margin-top:8px;font-weight:800;font-size:16px}
+.meterTxt b{font-family:"Baloo 2";font-size:28px;margin-right:6px}
+.sync{font-size:14px;opacity:.85}
+.next{display:inline-flex;align-items:center;gap:8px;margin-top:14px;background:#fff;color:#a80d55;text-decoration:none;border-radius:999px;min-height:46px;padding:0 20px;font-weight:800}
+.road{width:100%;height:auto;display:block;max-width:600px;justify-self:center}
+.road .lbl{font:800 17px "Nunito",sans-serif;fill:#fff;paint-order:stroke;stroke:#d61f6e;stroke-width:5px;stroke-linejoin:round}
+.road .num{font:800 16px "Baloo 2",sans-serif;fill:#a80d55}
+.road circle.stop{fill:#fff;stroke:#fff;stroke-width:4;transition:fill .5s}
+.road circle.stop.done{fill:var(--lemon)}
+.road a{cursor:pointer}
+.spark{position:absolute;color:#fff;opacity:.5;pointer-events:none;animation:float linear infinite}
+@keyframes float{from{transform:translateY(110%) rotate(0)}to{transform:translateY(-120vh) rotate(360deg)}}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.road{max-width:480px}.road .lbl{font-size:21px}}
+
+.shortcuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-top:24px}
+.sc{display:flex;gap:12px;align-items:center;background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:14px 16px;text-decoration:none;color:var(--ink);font-weight:400;transition:transform .2s,border-color .2s}
+.sc:hover{transform:translateY(-3px);border-color:var(--pink)}
+.sc .ic{flex:none;width:44px;height:44px;border-radius:14px;background:var(--soft);color:var(--deep);display:grid;place-content:center}
+.sc .ic svg{width:24px;height:24px}
+.sc b{display:block;color:var(--deep);font:800 18px/1.2 "Baloo 2"}
+.sc small{font-size:14px;color:var(--muted)}
+
+.box{background:var(--paper);border:2px solid var(--line);border-radius:22px;margin-top:14px;overflow:hidden}
+.box>summary{display:flex;align-items:center;gap:12px;padding:16px 18px;min-height:60px}
+.box>summary h3{font-size:22px;color:var(--deep);flex:1}
+.box>.in{padding:0 18px 18px}
+.box[open]{border-color:var(--pink)}
+.rules{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.rules li{background:var(--bg);border-radius:16px;padding:12px 16px}
+.rules b{color:var(--deep)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.comm{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px;margin-top:6px}
+.comm a{display:block;background:var(--bg);border-radius:16px;padding:14px;text-decoration:none;color:var(--ink);font-weight:400}
+.comm a:hover{outline:2px solid var(--pink)}
+.comm b{display:block;color:var(--deep)}
+
+/* ---------- cronograma ---------- */
+/* ---------- fase 0: termos ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px;align-items:start}
+.cc{background:var(--bg);border:2px solid transparent;border-radius:18px;overflow:hidden}
+.cc[open]{border-color:var(--pink);background:var(--paper)}
+.cc>summary{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:56px}
+.cc>summary .t{flex:1}
+.cc summary b{display:block;font:800 18px/1.2 "Baloo 2";color:var(--deep)}
+.cc summary span{font-size:14px;color:var(--muted)}
+.cc .in{padding:0 14px 14px}
+.cc .in p{margin:0 0 10px}
+.ana{background:var(--bg);border-radius:14px;padding:10px 14px;font-size:16px}
+.cc[open] .ana{background:var(--soft)}
+.ana::before{content:"Pense assim: ";font-weight:800;color:var(--pink)}
+.mini{display:flex;flex-wrap:wrap;gap:8px}
+.mini a{font-size:14px;text-decoration:none;background:var(--soft);color:var(--ink);padding:6px 12px;border-radius:999px;line-height:1.3}
+.mini a.vid::before{content:"▶ ";color:var(--pink)}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin-top:14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-decoration:none;background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:10px 16px;color:var(--ink);min-width:132px}
+.chip b{font:800 16px/1.1 "Baloo 2";color:var(--deep)}
+.chip small{font-size:13px;color:var(--muted);font-weight:700}
+.chip .bar{height:6px;width:100%;background:var(--bg);border-radius:9px;overflow:hidden;margin-top:4px}
+.chip .bar i{display:block;height:100%;background:var(--pink)}
+.chip[aria-current=true]{border-color:var(--pink);background:var(--pink)}
+.chip[aria-current=true] b,.chip[aria-current=true] small{color:#fff}
+.chip[aria-current=true] .bar{background:rgba(255,255,255,.35)}
+.chip[aria-current=true] .bar i{background:var(--lemon)}
+.chip.full b::after{content:" ✓"}
+.phase{display:none}
+.phase.on{display:block;animation:fade .35s ease}
+.phead{background:var(--paper);border:2px solid var(--line);border-radius:22px;padding:18px}
+.phead .tag{display:inline-block;background:var(--pink);color:#fff;font:800 14px "Baloo 2";padding:3px 12px;border-radius:999px}
+.phead h3{font-size:clamp(25px,3.4vw,32px);margin:6px 0 4px}
+.phead p{margin:0;max-width:70ch}
+.phead .weeks{color:var(--muted);font-weight:700}
+.wk{display:flex;gap:12px;align-items:flex-start;margin-top:10px}
+.chk{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:44px;margin:8px 0 0;border-radius:14px;border:3px solid var(--pink);background:var(--paper);cursor:pointer;display:grid;place-content:center;transition:transform .2s}
+.chk::after{content:"";width:18px;height:10px;border:solid #3a0b26;border-width:0 0 4px 4px;transform:rotate(-45deg) scale(0);transition:transform .25s cubic-bezier(.3,1.6,.5,1);margin-top:-4px}
+.chk:checked{background:var(--lemon);border-color:var(--lemon);transform:rotate(-6deg)}
+.chk:checked::after{transform:rotate(-45deg) scale(1)}
+.wd{flex:1;background:var(--paper);border:2px solid var(--line);border-radius:20px;overflow:hidden}
+.wd[open]{border-color:var(--pink)}
+.wd>summary{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:60px}
+.wd>summary .t{flex:1}
+.wd .when{display:block;font:800 13px "Nunito";color:var(--pink);letter-spacing:.01em}
+.wd h4{font:800 clamp(18px,2.2vw,21px)/1.2 "Baloo 2";color:var(--ink)}
+.wd .meta{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.wk.done .wd h4{text-decoration:line-through;text-decoration-color:var(--pink);text-decoration-thickness:3px;opacity:.75}
+.wd>.in{padding:0 16px 16px}
+.why{margin:0 0 12px}
+.blk{margin:0 0 14px}
+.blkT{font-weight:800;font-size:14px;color:var(--muted);margin:0 0 6px}
+.steps{margin:0;padding:12px 16px 12px 36px;background:var(--bg);border-radius:16px}
+.steps li{margin:4px 0;padding-left:4px}
+.steps li::marker{color:var(--pink);font-weight:800}
+.vids{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory}
+.vids a{flex:0 0 auto;width:min(250px,72vw);scroll-snap-align:start;display:flex;gap:10px;align-items:flex-start;background:var(--hero);color:#fff;text-decoration:none;border-radius:16px;padding:12px 14px;font-weight:400}
+.vids a:hover{filter:brightness(1.08)}
+.vids .play{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;color:var(--pink);display:grid;place-content:center;font-size:12px;padding-left:2px}
+.vids b{display:block;font-size:15px;line-height:1.25}
+.vids small{display:block;font-size:13px;opacity:.9;line-height:1.35;margin-top:2px}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.res a{display:flex;flex-direction:column;gap:6px;background:var(--bg);border:2px solid transparent;border-radius:16px;padding:12px 14px;text-decoration:none;color:var(--ink);font-weight:400}
+.res a:hover{border-color:var(--pink)}
+.res .top2{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.res b{color:var(--deep);font-size:16px;line-height:1.25}
+.res .open{flex:none;font-weight:800;color:var(--pink);font-size:14px;white-space:nowrap}
+.res small{font-size:15px;line-height:1.45}
+.kind{display:inline-block;align-self:flex-start;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px}
+.kind.v{background:#ffd9e8;color:#a80d55}.kind.i{background:#fff0b8;color:#6b4d00}.kind.l{background:#e4dcff;color:#4a2b9c}.kind.f{background:#d6f5e6;color:#145c3a}
+.note{margin-top:14px;padding:14px 18px;border-radius:18px;background:var(--soft)}
+.note b{color:var(--deep)}
+.cp{margin:14px 0 0;font-weight:800;padding:14px 18px;border:2px dashed var(--pink);border-radius:18px;background:var(--paper)}
+.cp::before{content:"★ Checkpoint: ";color:var(--pink)}
+.pnav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.pnav a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:999px;background:var(--paper);border:2px solid var(--line);text-decoration:none;color:var(--deep);font-weight:800}
+.pnav a:hover{border-color:var(--pink)}
+.pnav a.fw{margin-left:auto;background:var(--pink);border-color:var(--pink);color:#fff}
+
+/* ---------- IA ---------- */
+.ai{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;align-items:start;margin-top:14px}
+.aic{background:var(--paper);border:2px solid var(--line);border-radius:20px;overflow:hidden}
+.aic[open]{border-color:var(--pink)}
+.aic>summary{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px}
+.aic>summary h3{flex:1;font-size:21px;color:var(--deep)}
+.aic ul{margin:0;padding:0 18px 16px 36px}
+.aic li{margin:6px 0}
+.aic li::marker{color:var(--pink)}
+.aic.warn{background:var(--soft)}
+
+/* ---------- prompts ---------- */
+.ptabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.ptabs button{border:2px solid var(--pink);background:none;color:var(--deep);border-radius:999px;min-height:44px;padding:0 18px;font:800 15px "Nunito";cursor:pointer}
+.ptabs button[aria-selected=true]{background:var(--pink);color:#fff}
+.prompts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px;align-items:start;margin-top:12px}
+.pc{background:var(--paper);border:2px solid var(--line);border-radius:20px;overflow:hidden}
+.pc[open]{border-color:var(--pink)}
+.pc>summary{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px}
+.pc>summary .t{flex:1}
+.pc>summary h3{font-size:19px}
+.pc>summary small{display:block;font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .in{padding:0 16px 16px;display:grid;gap:10px}
+.pc pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 "Nunito",sans-serif;background:var(--bg);border-radius:14px;padding:14px}
+.copy{justify-self:start;font:800 15px "Nunito";border:0;border-radius:999px;background:var(--pink);color:#fff;min-height:44px;padding:0 20px;cursor:pointer}
+.copy.ok{background:var(--lemon);color:#3a0b26}
+
+footer{text-align:center;color:var(--muted);font-size:15px;padding:24px 16px 40px}
+.reset{background:none;border:2px solid var(--line);color:var(--muted);border-radius:999px;min-height:44px;padding:0 18px;font:700 15px "Nunito";cursor:pointer;margin-top:8px}
+
+@media(max-width:600px){
+  body{font-size:16px}
+  .wk{gap:10px}
+  .chk{width:40px;height:40px;border-radius:12px;margin-top:10px}
+  .wd>summary{padding:12px}
+  .wd>.in{padding:0 12px 14px}
+  .steps{padding:10px 12px 10px 30px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.login.out{display:none}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" transform="translate(0 -1)"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m8.5 15 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M19 17l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="login" id="login" role="dialog" aria-modal="true" aria-labelledby="lt">
+  <form class="card" id="lform" autocomplete="on">
+    <img src="bia.jpg" alt="Foto da Bia" width="112" height="112">
+    <h2 id="lt">Oi, Bia!</h2>
+    <p>Entre para continuar de onde parou.</p>
+    <div class="field"><label for="u">Usuário</label><div class="in"><input id="u" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required></div></div>
+    <div class="field"><label for="pw">Senha</label><div class="in"><input id="pw" name="password" type="password" autocomplete="current-password" required><button class="eye" type="button" id="eye" aria-pressed="false">Mostrar</button></div></div>
+    <button class="go" type="submit">Entrar</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+</div>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#inicio"><img src="bia.jpg" alt="" width="38" height="38"><b>Cronograma da <span>BIA</span></b></a>
+  <nav class="tabs" aria-label="Telas">
+    <a href="#inicio" data-v="inicio"><svg><use href="#i-home"/></svg>Início</a>
+    <a href="#cronograma" data-v="cronograma"><svg><use href="#i-cal"/></svg>Cronograma</a>
+    <a href="#ia" data-v="ia"><svg><use href="#i-spark"/></svg>IA</a>
+    <a href="#prompts" data-v="prompts"><svg><use href="#i-chat"/></svg>Prompts</a>
+  </nav>
+  <a class="pill" id="pill" href="#cronograma" title="Progresso">0%</a>
+  <button class="out" id="logout" type="button">Sair</button>
+</div></header>
+
+<main>
+<!-- INÍCIO -->
+<section class="view" id="v-inicio" data-view="inicio">
+  <div class="hero" id="hero"><div class="wrap">
+    <div>
+      <figure class="me"><img src="bia.jpg" alt="Foto da Bia" width="480" height="480"><figcaption>oi, eu sou a Bia!</figcaption></figure>
+      <h1>Cronograma da <span>BIA</span></h1>
+      <p class="lead">Do zero ao primeiro portfólio em desenvolvimento web: 24 semanas, 5 fases, só conteúdo gratuito.</p>
+      <div class="meter" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bar"></i></div>
+      <div class="meterTxt"><b id="pct">0%</b><span id="cnt">concluído</span></div>
+      <div class="sync" id="sync">Progresso salvo neste aparelho</div>
+      <a class="next" id="next" href="#fase-0">Começar pela Fase 0 →</a>
+    </div>
+    <svg class="road" viewBox="0 0 600 360" role="img" aria-label="Caminho com as 5 fases. Toque numa parada para abrir a fase.">
+      <path id="trail" d="M40 300 C140 300 120 200 200 190 S320 120 360 170 S480 260 520 150 S560 40 570 50" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="22" stroke-linecap="round"/>
+      <path d="M40 300 C140 300 120 200 200 190 S320 120 360 170 S480 260 520 150 S560 40 570 50" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>
+      <g id="stops"></g>
+      <g id="sparkle"><path d="M0-14 4-4 14 0 4 4 0 14-4 4-14 0-4-4z" fill="#ffd23f"/></g>
+    </svg>
+  </div></div>
+
+  <div class="wrap pad">
+    <div class="shortcuts">
+      <a class="sc" href="#fase-0"><span class="ic"><svg><use href="#i-book"/></svg></span><span><b>Fase 0: O básico</b><small>IDE, framework, API e outros termos</small></span></a>
+      <a class="sc" href="#cronograma"><span class="ic"><svg><use href="#i-cal"/></svg></span><span><b>Cronograma</b><small>24 semanas em 5 fases</small></span></a>
+      <a class="sc" href="#ia"><span class="ic"><svg><use href="#i-spark"/></svg></span><span><b>IA no dia a dia</b><small>Como usar bem e com cuidado</small></span></a>
+      <a class="sc" href="#prompts"><span class="ic"><svg><use href="#i-chat"/></svg></span><span><b>Prompts prontos</b><small>Copie e cole no Claude</small></span></a>
+    </div>
+
+    <details class="box" id="como-usar">
+      <summary><h3>Como usar este cronograma</h3><span class="chev"><svg><use href="#i-down"/></svg></span></summary>
+      <div class="in">
+        <p>São 24 semanas, pensadas para quem nunca programou. O ritmo-base é de 6 a 8 horas por semana: cerca de 1 hora nos dias úteis e um bloco maior no fim de semana. Com menos tempo, estique, mas não pule a ordem.</p>
+        <p>Cada semana tem: por que aquilo importa, um passo a passo, vídeos recomendados e o que acessar. Terminou? Marque a caixinha ao lado da semana.</p>
+        <div class="legend"><span class="kind v">Vídeo</span><span class="kind i">Interativo ou jogo</span><span class="kind l">Leitura</span><span class="kind f">Ferramenta</span></div>
+        <ul class="rules">
+          <li><b>Pratique mais do que assiste.</b> Para cada hora de vídeo, pelo menos uma hora de código.</li>
+          <li><b>Siga o primeiro link.</b> O primeiro de cada semana é o principal; os outros são reforço.</li>
+          <li><b>Errar faz parte.</b> Tente 20 minutos sozinha antes de pedir ajuda.</li>
+          <li><b>Guarde tudo no GitHub</b> a partir da semana 15. Vira seu portfólio.</li>
+          <li><b>Use IA como tutora, não como atalho.</b> Veja a tela <a href="#ia">IA</a>.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="box" id="comunidades">
+      <summary><h3>Comunidades e onde pedir ajuda</h3><span class="chev"><svg><use href="#i-down"/></svg></span></summary>
+      <div class="in">
+        <p>Ao pedir ajuda, diga o que tentou, o que esperava, o que aconteceu e cole o erro completo.</p>
+        <div class="comm" id="clist"></div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- CRONOGRAMA -->
+<section class="view" id="v-cronograma" data-view="cronograma"><div class="wrap pad">
+  <div class="head"><h2>Cronograma</h2><p>Comece pela Fase 0, com o vocabulário básico, e siga até a Fase 5. Toque numa aula ou semana para ver o passo a passo, os vídeos e os links. Marque a caixinha quando terminar.</p></div>
+  <div class="chips" id="chips" role="tablist" aria-label="Fases"></div>
+  <div class="tools"><button class="tbtn" type="button" data-all="open" data-scope="fases">Abrir todas</button><button class="tbtn" type="button" data-all="close" data-scope="fases">Fechar todas</button></div>
+  <div id="fases"></div>
+</div></section>
+
+<!-- IA -->
+<section class="view" id="v-ia" data-view="ia"><div class="wrap pad">
+  <div class="head"><h2>IA no dia a dia</h2><p>Assistentes de IA como o Claude conversam em português, explicam, resumem e ajudam a escrever. Usados do jeito certo, aceleram os estudos e a rotina. Do jeito errado, fazem você achar que aprendeu sem ter aprendido.</p></div>
+  <div class="ai" id="ailist"></div>
+  <div class="blk" style="margin-top:20px"><p class="blkT">Vídeos e leituras recomendados</p><div class="vids" id="aivids"></div></div>
+</div></section>
+
+<!-- PROMPTS -->
+<section class="view" id="v-prompts" data-view="prompts"><div class="wrap pad">
+  <div class="head"><h2>Prompts prontos</h2><p>Toque num prompt para ver o texto completo. Copie, troque o que está entre [colchetes] e cole numa conversa com o Claude.</p></div>
+  <div class="ptabs" role="tablist" aria-label="Tipo de prompt">
+    <button type="button" role="tab" aria-selected="true" data-g="estudo">Para estudar</button>
+    <button type="button" role="tab" aria-selected="false" data-g="dia">Para o dia a dia</button>
+  </div>
+  <div class="prompts" id="plist"></div>
+</div></section>
+</main>
+
+<footer>Feito com carinho para a Bia · <button class="reset" id="reset" type="button">Recomeçar o progresso</button></footer>
+
+<nav class="tabbar" aria-label="Telas">
+  <a href="#inicio" data-v="inicio"><svg><use href="#i-home"/></svg>Início</a>
+  <a href="#cronograma" data-v="cronograma"><svg><use href="#i-cal"/></svg>Semanas</a>
+  <a href="#ia" data-v="ia"><svg><use href="#i-spark"/></svg>IA</a>
+  <a href="#prompts" data-v="prompts"><svg><use href="#i-chat"/></svg>Prompts</a>
+</nav>
+
+<script src="data.js"></script>
+<script>
+{
+const CHEV='<span class="chev"><svg><use href="#i-down"/></svg></span>';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const ext=u=>u.startsWith('#')?'':' target="_blank" rel="noopener"';
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+
+/* ---------- login ---------- */
+const HASH='aa7511d4fec4cb5215285a1ca87dc405058fe12bab7dfc202b98d2bcd6813280';
+const AUTH='cronograma-bia-auth';
+const login=document.getElementById('login'),lform=document.getElementById('lform'),err=document.getElementById('err');
+const sha=async s=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+const enter=()=>{login.classList.add('out');document.body.style.overflow='';setTimeout(()=>{login.hidden=true},650)};
+if(ls.get(AUTH)===HASH){login.hidden=true}else{document.body.style.overflow='hidden';setTimeout(()=>{if(matchMedia('(min-width:700px)').matches)document.getElementById('u').focus()},300)}
+document.getElementById('eye').addEventListener('click',e=>{const p=document.getElementById('pw'),show=p.type==='password';p.type=show?'text':'password';e.currentTarget.textContent=show?'Ocultar':'Mostrar';e.currentTarget.setAttribute('aria-pressed',show)});
+lform.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const u=document.getElementById('u').value.trim(),p=document.getElementById('pw').value;
+  let h='';try{h=await sha(u+':'+p)}catch(x){}
+  if(h===HASH){ls.set(AUTH,HASH);err.textContent='';document.activeElement&&document.activeElement.blur();enter()}
+  else{err.textContent='Usuário ou senha incorretos. Tente de novo!';lform.classList.remove('shake');void lform.offsetWidth;lform.classList.add('shake')}
+});
+document.getElementById('logout').addEventListener('click',()=>{ls.del(AUTH);location.reload()});
+
+/* ---------- fase 0: o básico ---------- */
+const termHtml=c=>`<details class="cc"><summary><span class="t"><b>${c[0]}</b><span>${c[1]}</span></span>${CHEV}</summary><div class="in"><p>${c[2]}</p><p class="ana">${c[3]}</p>${c[4].length?`<div class="mini">${c[4].map(l=>`<a class="${l[2]?'vid':''}" href="${l[1]}"${ext(l[1])}>${l[0]}</a>`).join('')}</div>`:''}</div></details>`;
+const P0={n:0,t:'O básico que ninguém explica',short:'O básico',w:'Antes da semana 1',goal:'As palavras que mais aparecem em cursos e vagas, sem jargão. São 5 aulas curtas: abra cada termo, leia a explicação e a comparação com o dia a dia, e assista ao vídeo quando quiser se aprofundar.',rows:basics};
+const ALLP=[P0,...phases];
+const phase0Html=`<article class="phase" id="ph-0" aria-labelledby="chip-0">
+ <div class="phead"><span class="tag">Fase 0</span><h3>${P0.t}</h3><p><span class="weeks">${P0.w}</span> · ${P0.goal}</p></div>
+ ${basics.map((g,i)=>{const id=`p0w${i}`;const nv=g.items.reduce((a,c)=>a+c[4].filter(l=>l[2]).length,0);return `<div class="wk" id="aula-${i+1}">
+   <input type="checkbox" class="chk" id="${id}" aria-label="Concluí a aula ${i+1}: ${g.g}">
+   <details class="wd" data-id="${id}"><summary><span class="t"><span class="when">AULA ${i+1}</span><h4>${g.g}</h4><span class="meta">${g.items.length} termos · ${nv} ${nv===1?'vídeo':'vídeos'}</span></span>${CHEV}</summary>
+   <div class="in"><p class="why">${g.d} Toque em cada termo para abrir.</p><div class="cards">${g.items.map(termHtml).join('')}</div></div></details>
+ </div>`}).join('')}
+ <p class="cp">você consegue explicar, com suas palavras, o que são IDE, framework, API e banco de dados.</p>
+ <div class="pnav"><a class="fw" href="#fase-1">Fase 1 →</a></div>
+</article>`;
+
+/* ---------- cronograma ---------- */
+const vidHtml=v=>`<a href="${v[2]}" target="_blank" rel="noopener"><span class="play" aria-hidden="true">▶</span><span><b>${v[0]}</b><small>${v[1]}</small></span></a>`;
+const linkHtml=l=>{const local=l[1].startsWith('#');const href=l[1];return `<a href="${href}"${ext(href)}><span class="top2"><span class="kind ${l[2]}">${KIND[l[2]]}</span><span class="open">Abrir ${local?'→':'↗'}</span></span><b>${l[0]}</b><small>${l[3]}</small></a>`};
+document.getElementById('chips').innerHTML=ALLP.map(p=>`<a class="chip" role="tab" id="chip-${p.n}" href="#fase-${p.n}"><b>Fase ${p.n}</b><small>${p.short||p.t.split(':')[0]}</small><small class="pc-txt"></small><span class="bar"><i></i></span></a>`).join('');
+document.getElementById('fases').innerHTML=phase0Html+phases.map((p,pi)=>`<article class="phase" id="ph-${p.n}" aria-labelledby="chip-${p.n}">
+ <div class="phead"><span class="tag">Fase ${p.n}</span><h3>${p.t}</h3><p><span class="weeks">${p.w}</span> · ${p.goal}</p></div>
+ ${p.rows.map((r,i)=>{const id=`p${p.n}w${i}`;const nv=(r.vids||[]).length,nl=r.links.length;return `<div class="wk" id="sem-${r.w}">
+   <input type="checkbox" class="chk" id="${id}" aria-label="Concluí a semana ${r.w}: ${r.t}">
+   <details class="wd" data-id="${id}"><summary><span class="t"><span class="when">SEMANA ${r.w}</span><h4>${r.t}</h4><span class="meta">${r.steps.length} passos · ${nv} ${nv===1?'vídeo':'vídeos'} · ${nl} ${nl===1?'link':'links'}</span></span>${CHEV}</summary>
+   <div class="in">
+     <p class="why">${r.why}</p>
+     <div class="blk"><p class="blkT">Passo a passo</p><ol class="steps">${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol></div>
+     ${nv?`<div class="blk"><p class="blkT">Vídeos recomendados</p><div class="vids">${r.vids.map(vidHtml).join('')}</div></div>`:''}
+     <div class="blk"><p class="blkT">O que acessar</p><div class="res">${r.links.map(linkHtml).join('')}</div></div>
+   </div></details>
+ </div>`}).join('')}
+ ${p.note?`<div class="note">${p.note}</div>`:''}
+ <p class="cp">${p.cp}</p>
+ <div class="pnav"><a href="#fase-${p.n-1}">← Fase ${p.n-1}</a>${pi<phases.length-1?`<a class="fw" href="#fase-${p.n+1}">Fase ${p.n+1} →</a>`:''}</div>
+</article>`).join('');
+
+/* ---------- IA ---------- */
+document.getElementById('ailist').innerHTML=ai.map((c,i)=>`<details class="aic${c.w?' warn':''}"${i===0||c.w?' open':''}><summary><h3>${c.t}</h3>${CHEV}</summary><ul>${c.l.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('');
+document.getElementById('aivids').innerHTML=aiVids.map(vidHtml).join('');
+
+/* ---------- prompts ---------- */
+const plist=document.getElementById('plist');
+let group='estudo';
+const drawPrompts=()=>{plist.innerHTML=prompts[group].map((p,i)=>`<details class="pc"><summary><span class="t"><h3>${i+1}. ${p[0]}</h3><small>${esc(p[1].split('\n')[0])}</small></span>${CHEV}</summary><div class="in"><pre>${esc(p[1])}</pre><button class="copy" type="button" data-i="${i}">Copiar prompt</button></div></details>`).join('')};
+drawPrompts();
+document.querySelectorAll('.ptabs button').forEach(b=>b.addEventListener('click',()=>{group=b.dataset.g;document.querySelectorAll('.ptabs button').forEach(x=>x.setAttribute('aria-selected',x===b));drawPrompts()}));
+plist.addEventListener('click',async e=>{
+  const b=e.target.closest('.copy');if(!b)return;
+  try{await navigator.clipboard.writeText(prompts[group][b.dataset.i][1]);b.textContent='Copiado!'}
+  catch(x){const r=document.createRange();r.selectNodeContents(b.closest('.pc').querySelector('pre'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Texto selecionado'}
+  b.classList.add('ok');setTimeout(()=>{b.textContent='Copiar prompt';b.classList.remove('ok')},1800);
+});
+document.getElementById('clist').innerHTML=comm.map(c=>`<a href="${c[1]}" target="_blank" rel="noopener"><b>${c[0]}</b>${c[2]}</a>`).join('');
+
+/* abrir/fechar tudo */
+document.querySelectorAll('[data-all]').forEach(b=>b.addEventListener('click',()=>{
+  const root=document.getElementById(b.dataset.scope);const open=b.dataset.all==='open';
+  const sel=b.dataset.scope==='fases'?'.phase.on details.wd':'details';
+  root.querySelectorAll(sel).forEach(d=>d.open=open);
+}));
+
+/* ---------- progresso ---------- */
+const KEY='cronograma-bia-v2';
+let done={};
+try{done=JSON.parse(ls.get(KEY)||'{}')||{}}catch(e){done={}}
+let remote=null;
+const syncEl=document.getElementById('sync');
+const save=()=>{ls.set(KEY,JSON.stringify(done));if(remote){remote.set({done,at:Date.now()}).then(()=>{syncEl.textContent='Progresso salvo na sua conta ✓'}).catch(()=>{syncEl.textContent='Salvo neste aparelho'})}};
+const all=[...document.querySelectorAll('.chk')];
+const bar=document.getElementById('bar'),pct=document.getElementById('pct'),cnt=document.getElementById('cnt'),meter=document.querySelector('.meter'),next=document.getElementById('next'),pill=document.getElementById('pill');
+const stopsXY=[[40,300],[200,190],[360,170],[520,150],[570,50]];
+const labels=[[60,334,'start','Fundamentos'],[200,232,'middle','Front-end'],[360,212,'middle','Git e GitHub'],[502,128,'end','Back-end'],[552,30,'end','Portfólio']];
+document.getElementById('stops').innerHTML=stopsXY.map((s,i)=>`<a href="#fase-${i+1}" aria-label="Abrir fase ${i+1}"><circle class="stop" id="st${i}" cx="${s[0]}" cy="${s[1]}" r="19"/><text class="num" x="${s[0]}" y="${s[1]+6}" text-anchor="middle">${i+1}</text><text class="lbl" x="${labels[i][0]}" y="${labels[i][1]}" text-anchor="${labels[i][2]}">${labels[i][3]}</text></a>`).join('');
+let firstOpen=null;
+function render(){
+  let c=0;firstOpen=null;
+  all.forEach(b=>{b.checked=!!done[b.id];b.closest('.wk').classList.toggle('done',b.checked);if(b.checked)c++;else if(!firstOpen)firstOpen=b})
+  const v=Math.round(c/all.length*100);
+  bar.style.width=v+'%';pct.textContent=v+'%';pill.textContent=v+'%';meter.setAttribute('aria-valuenow',v);
+  cnt.textContent=c===all.length?'concluído. Parabéns, Bia!':`concluído · ${c} de ${all.length} etapas`;
+  ALLP.forEach(p=>{
+    const n=p.rows.filter((r,j)=>done[`p${p.n}w${j}`]).length,t=p.rows.length;
+    if(p.n>0)document.getElementById('st'+(p.n-1)).classList.toggle('done',n===t);
+    const chip=document.getElementById('chip-'+p.n);
+    chip.querySelector('.pc-txt').textContent=`${n} de ${t} ${p.n===0?'aulas':'semanas'}`;
+    chip.querySelector('.bar i').style.width=(n/t*100)+'%';
+    chip.classList.toggle('full',n===t);
+  });
+  if(c===0){next.href='#fase-0';next.textContent='Começar pela Fase 0 →'}
+  else if(firstOpen){const wid=firstOpen.closest('.wk').id,isA=wid.startsWith('aula-'),w=wid.split('-')[1];next.href=(isA?'#aula-':'#semana-')+w;next.textContent=(isA?'Continuar: Fase 0, aula ':'Continuar: semana ')+w+' →'}
+  else{next.href='#fase-5';next.textContent='Ver meu caminho →'}
+}
+all.forEach(b=>b.addEventListener('change',()=>{if(b.checked)done[b.id]=1;else delete done[b.id];save();render()}));
+document.getElementById('reset').addEventListener('click',()=>{done={};save();render()});
+render();
+
+(async()=>{
+  try{
+    if(!window.claude||!claude.use)return;
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    const ref=db.collection('data/users/'+String(id)).doc('progresso-v2');
+    const snap=await ref.get();
+    const val=snap&&typeof snap.data==='function'?snap.data():snap;
+    if(val&&val.done&&typeof val.done==='object'){
+      const merged={};
+      for(const k of Object.keys(val.done))if(/^p\d+w\d+$/.test(k)&&document.getElementById(k))merged[k]=1;
+      for(const k of Object.keys(done))merged[k]=1;
+      done=merged;
+    }
+    remote=ref;save();render();
+    syncEl.textContent='Progresso salvo na sua conta ✓';
+  }catch(e){}
+})();
+
+/* ---------- telas (rotas pelo #) ---------- */
+const VIEWS=['inicio','cronograma','ia','prompts'];
+let curPhase=1;
+function showPhase(n){
+  curPhase=n;
+  ALLP.forEach(p=>{const on=p.n===n;document.getElementById('ph-'+p.n).classList.toggle('on',on);document.getElementById('chip-'+p.n).setAttribute('aria-current',on)});
+  const chip=document.getElementById('chip-'+n);chip.scrollIntoView({block:'nearest',inline:'center'});
+}
+function route(){
+  let h=(location.hash||'').slice(1)||'inicio';if(h==='basico'||h==='o-basico')h='fase-0';let view=h,week=null;
+  let m=h.match(/^fase-(\d)$/);
+  if(m){view='cronograma';showPhase(+m[1])}
+  m=h.match(/^(?:semana|aula)-(\d+)$/);
+  if(m){const el0=document.getElementById(h.startsWith('aula')?'aula-'+m[1]:'sem-'+m[1]);view='cronograma';const el=el0;if(el){showPhase(+el.closest('.phase').id.slice(3));week=el}}
+  if(h==='comunidades'||h==='como-usar'){view='inicio';const d=document.getElementById(h);d.open=true;setTimeout(()=>d.scrollIntoView(),30)}
+  if(!VIEWS.includes(view))view='inicio';
+  if(view==='cronograma'&&!m&&!h.startsWith('fase-')){
+    const target=firstOpen?firstOpen.closest('.phase'):null;showPhase(target?+target.id.slice(3):curPhase);
+  }
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.dataset.view===view));
+  document.querySelectorAll('[data-v]').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(week){const d=week.querySelector('details');d.open=true;setTimeout(()=>week.scrollIntoView({block:'start'}),40)}
+  else if(h!=='comunidades'&&h!=='como-usar')scrollTo({top:0,behavior:'auto'});
+  document.title=view==='inicio'?'Cronograma da BIA':({cronograma:'Cronograma',ia:'IA no dia a dia',prompts:'Prompts'}[view]+' · Cronograma da BIA');
+}
+addEventListener('hashchange',route);
+route();
+
+/* ---------- animações ---------- */
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sp=document.getElementById('sparkle');
+if(!reduce){
+  const ns='http://www.w3.org/2000/svg';
+  const am=document.createElementNS(ns,'animateMotion');
+  am.setAttribute('dur','7s');am.setAttribute('repeatCount','indefinite');am.setAttribute('rotate','auto');
+  const mp=document.createElementNS(ns,'mpath');mp.setAttribute('href','#trail');am.appendChild(mp);sp.appendChild(am);
+  const hero=document.getElementById('hero');
+  const n=matchMedia('(max-width:600px)').matches?8:14;
+  for(let i=0;i<n;i++){const s=document.createElement('span');s.className='spark';s.textContent=i%3?'✦':'♥';
+    s.style.left=(Math.random()*100)+'%';s.style.bottom='-40px';s.style.fontSize=(12+Math.random()*20)+'px';
+    s.style.animationDuration=(9+Math.random()*10)+'s';s.style.animationDelay=(-Math.random()*15)+'s';hero.appendChild(s)}
+}else{sp.setAttribute('transform','translate(570 50)')}
+}
+</script>
+</body>
+</html>
